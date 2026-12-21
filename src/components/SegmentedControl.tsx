@@ -1,6 +1,6 @@
 // Segmented control accessible (radiogroup ARIA, navigation clavier, curseur animé
 // par transition CSS) — sourcé sur 21st.dev (ddoemonn/segmented-control) et adapté aux
-// tokens Racine ("Institutional Slate" : --color-accent / --color-elevated / etc.).
+// tokens de la charte Racine (--color-accent, --color-elevated, etc.). Hauteur 44 px.
 'use client';
 
 import { useCallback, useRef, useState, type ReactNode } from 'react';
@@ -9,7 +9,7 @@ import { useCallback, useRef, useState, type ReactNode } from 'react';
 // la bibliothèque d'animation chargée pour ce seul composant pesait plus que lui.
 // `motion-reduce` coupe le mouvement pour qui a demandé à le réduire.
 const SLIDE = 'transition-transform duration-200 ease-out motion-reduce:transition-none';
-const SEG = 'px-3.5 py-1.5 text-center text-[12.5px] font-medium leading-[18px] whitespace-nowrap';
+const SEG = 'px-4 py-[10px] text-center text-[14px] font-medium leading-[18px] whitespace-nowrap';
 
 export type SegmentedOption = {
   value: string;
@@ -101,7 +101,7 @@ export function SegmentedControl({
     <div
       role="radiogroup"
       aria-label={label}
-      className={`relative inline-block select-none rounded-[9px] border border-line bg-elevated p-[3px] shadow-[inset_0_1px_2px_rgba(0,0,0,0.35)] ${className}`}
+      className={`relative inline-block select-none rounded-[10px] border border-line bg-elevated p-[3px] ${className}`}
     >
       <div className="relative grid" style={{ gridTemplateColumns: template, touchAction: 'manipulation' }}>
         {options.map((option, i) => (
@@ -109,7 +109,7 @@ export function SegmentedControl({
             key={option.value}
             aria-hidden
             className={`${SEG} pointer-events-none inline-flex items-center justify-center gap-1.5 ${
-              option.disabled ? 'text-ink-faint/50' : hovered === i && i !== index ? 'text-ink-soft' : 'text-ink-faint'
+              option.disabled ? 'text-ink-soft/50' : hovered === i && i !== index ? 'text-heading' : 'text-ink'
             }`}
           >
             {option.label}
@@ -118,7 +118,7 @@ export function SegmentedControl({
 
         <div
           aria-hidden
-          className={`pointer-events-none absolute inset-y-0 left-0 overflow-hidden rounded-[6px] bg-accent shadow-[0_1px_2px_rgba(0,0,0,0.4)] ${SLIDE}`}
+          className={`pointer-events-none absolute inset-y-0 left-0 overflow-hidden rounded-[7px] bg-accent shadow-[0_1px_2px_rgba(10,63,68,0.25)] ${SLIDE}`}
           style={{ width: `${100 / count}%`, transform: `translateX(${index * 100}%)` }}
         >
           <div className={`absolute inset-0 ${SLIDE}`} style={{ transform: `translateX(${index * -100}%)` }}>
@@ -147,7 +147,7 @@ export function SegmentedControl({
               onClick={() => !option.disabled && select(option.value)}
               onKeyDown={(e) => onKeyDown(e, i)}
               onPointerEnter={() => !option.disabled && setHovered(i)}
-              className="cursor-default rounded-[6px] outline-none focus-visible:shadow-[inset_0_0_0_1px_var(--color-accent)]"
+              className="cursor-pointer rounded-[7px]"
             >
               <span className="sr-only">{option.ariaLabel}</span>
             </button>

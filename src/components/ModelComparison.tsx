@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, BarChart3, Download, Loader2 } from 'lucide-react';
+import { BarChart3, Download, Info, X } from 'lucide-react';
+import { Button, Card, FIELD_CLASS, buttonClass } from '@/components/ui';
 import { benchmarkToMarkdown, classerScores, type ModelScore } from '@/lib/modelBenchmark';
 import { downloadText } from '@/lib/dataExporter';
 import type { ModelInfo } from '@/lib/modelCatalog';
@@ -27,6 +28,7 @@ export function ModelComparison({
   isBenchmarking,
   nbEtiquetes,
   onRun,
+  onClose,
 }: {
   models: ModelInfo[];
   scores: ModelScore[] | null;
@@ -35,6 +37,7 @@ export function ModelComparison({
   isBenchmarking: boolean;
   nbEtiquetes: number;
   onRun: (modelIds: string[], taille: number) => void;
+  onClose: () => void;
 }) {
   const utilisables = models.filter((m) => m.disponible && m.model);
   const [selection, setSelection] = useState<string[]>([]);
@@ -59,24 +62,28 @@ export function ModelComparison({
   const plafond = Math.min(taille, nbEtiquetes);
 
   return (
-    <section className="border border-line-soft rounded-[10px] bg-surface">
-      <header className="flex items-center gap-2.5 px-4 py-3 border-b border-line-soft">
-        <BarChart3 className="w-4 h-4 text-ink-soft shrink-0" />
-        <h2 className="font-semibold text-sm flex-1">Comparaison de modèles</h2>
+    <Card>
+      <header className="flex items-center gap-3 px-6 py-4 border-b border-line">
+        <div className="flex-1">
+          <h2 className="text-[16px] font-semibold text-heading">Comparaison de modèles</h2>
+          <p className="text-[13px] text-ink-soft">Mesure l'exactitude de chaque modèle sur vos réclamations déjà classées.</p>
+        </div>
         {scores && scores.length > 0 && (
-          <button
-            onClick={() => downloadText(benchmarkToMarkdown(scores, echantillon), 'comparaison-modeles.md', 'text/markdown')}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-line text-[12px] font-medium text-ink-soft hover:bg-elevated hover:text-ink transition-colors"
+          <Button
+            icon={<Download aria-hidden className="w-4 h-4" />}
+            onClick={() => downloadText(benchmarkToMarkdown(scores, echantillon), 'racine_comparaison_modeles.md', 'text/markdown')}
           >
-            <Download className="w-3.5 h-3.5" />
             Exporter
-          </button>
+          </Button>
         )}
+        <button type="button" onClick={onClose} aria-label="Fermer la comparaison" className={buttonClass('ghost', 'px-0')}>
+          <X aria-hidden className="w-5 h-5" />
+        </button>
       </header>
 
-      <div className="px-4 py-3.5 flex flex-col gap-3.5">
+      <div className="px-6 py-5 flex flex-col gap-5">
         {nbEtiquetes === 0 ? (
-          <p className="text-[13px] text-ink-soft">
+          <p className="text-[14px] leading-relaxed text-ink-soft">
             Aucune réclamation ne porte de catégorie de référence. Pour mesurer l'exactitude d'un
             modèle, importe un fichier dont une colonne contient un classement déjà connu, et
             associe-la au champ « Catégorie déjà connue » à l'import.
@@ -84,30 +91,28 @@ export function ModelComparison({
         ) : (
           <>
             <fieldset className="flex flex-col gap-2">
-              <legend className="font-mono text-[10.5px] uppercase tracking-wide text-ink-faint mb-1.5">
-                Modèles à comparer
-              </legend>
-              <div className="flex flex-wrap gap-x-5 gap-y-2">
+              <legend className="mb-2 text-[13px] font-medium text-heading">Modèles à comparer</legend>
+              <div className="grid gap-2 sm:grid-cols-2">
                 {utilisables.map((m) => (
-                  <label key={m.id} className="inline-flex items-start gap-2 text-[13px] cursor-pointer">
+                  <label key={m.id} className="flex items-start gap-3 min-h-11 px-4 py-3 rounded-lg border border-line text-[14px] text-ink cursor-pointer hover:bg-elevated">
                     <input
                       type="checkbox"
                       checked={selection.includes(m.id)}
                       onChange={() => bascule(m.id)}
                       disabled={isBenchmarking}
-                      className="mt-0.5 accent-[var(--color-accent)]"
+                      className="mt-0.5 w-4 h-4 accent-[var(--color-accent)]"
                     />
                     <span>
                       {m.label}
-                      <span className="text-ink-faint"> · {m.emplacement === 'cloud' ? 'cloud' : 'local'}</span>
+                      <span className="text-ink-soft"> · {m.emplacement === 'cloud' ? 'cloud' : 'sur site'}</span>
                       {m.avertissement ? (
-                        <span className="block text-[11.5px] text-warning mt-0.5 max-w-[30rem]">
-                          <AlertTriangle className="w-3 h-3 inline-block mr-1 -mt-0.5" />
+                        <span className="flex items-start gap-1.5 text-[12.5px] text-ink mt-1">
+                          <Info aria-hidden className="w-3.5 h-3.5 mt-0.5 shrink-0 text-accent" />
                           {m.avertissement}
                         </span>
                       ) : (
                         m.note && (
-                          <span className="block text-[11.5px] text-ink-faint mt-0.5">{m.note}</span>
+                          <span className="block text-[12.5px] text-ink-soft mt-1">{m.note}</span>
                         )
                       )}
                     </span>
@@ -117,15 +122,13 @@ export function ModelComparison({
             </fieldset>
 
             <div className="flex items-end gap-3 flex-wrap">
-              <label className="flex flex-col gap-1">
-                <span className="font-mono text-[10.5px] uppercase tracking-wide text-ink-faint">
-                  Taille de l'échantillon
-                </span>
+              <label className="flex flex-col gap-2">
+                <span className="text-[13px] font-medium text-heading">Taille de l'échantillon</span>
                 <select
                   value={taille}
                   onChange={(e) => setTaille(Number(e.target.value))}
                   disabled={isBenchmarking}
-                  className="px-2.5 py-2 rounded-lg border border-line bg-surface text-ink text-[13px]"
+                  className={`${FIELD_CLASS} w-auto`}
                 >
                   {TAILLES.map((n) => (
                     <option key={n} value={n}>
@@ -135,16 +138,17 @@ export function ModelComparison({
                 </select>
               </label>
 
-              <button
+              {/* Secondaire : l'action principale de l'écran reste celle du dossier (classer, rapport). */}
+              <Button
                 onClick={() => onRun(selection, taille)}
-                disabled={isBenchmarking || selection.length === 0}
-                className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg border border-line bg-surface text-ink text-[13px] font-medium disabled:opacity-50 hover:bg-elevated transition-colors"
+                disabled={selection.length === 0}
+                loading={isBenchmarking}
+                icon={<BarChart3 aria-hidden className="w-4 h-4" />}
               >
-                {isBenchmarking ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <BarChart3 className="w-3.5 h-3.5" />}
                 Lancer la comparaison
-              </button>
+              </Button>
 
-              <p className="text-[12px] text-ink-soft max-w-[26rem]">
+              <p className="text-[13px] text-ink-soft max-w-[28rem]">
                 {selection.length} modèle(s) × {plafond} réclamation(s) ={' '}
                 <strong className="font-semibold">{selection.length * plafond} appels</strong>. Un
                 modèle local sur ce processeur demande une trentaine de secondes par réclamation.
@@ -152,7 +156,7 @@ export function ModelComparison({
             </div>
 
             {progress && (
-              <p aria-live="polite" className="font-mono text-[12px] text-ink-soft">
+              <p aria-live="polite" className="text-[13px] tabular-nums text-ink">
                 {progress.model} — {progress.done}/{progress.total}
               </p>
             )}
@@ -160,15 +164,15 @@ export function ModelComparison({
         )}
 
         {classes.length > 0 && (
-          <div className="overflow-x-auto border border-line-soft rounded-lg">
-            <table className="w-full text-[13px] border-collapse">
+          <div className="overflow-x-auto border border-line rounded-xl">
+            <table className="w-full text-[14px] border-collapse">
               <caption className="sr-only">
                 Exactitude, disponibilité et latence des modèles comparés sur {echantillon} réclamations
               </caption>
               <thead>
-                <tr className="bg-elevated border-b border-line-soft">
+                <tr className="bg-base border-b border-line">
                   {['Modèle', 'Lieu', 'Exactitude', 'Si répond', 'Replis', 'Latence méd.', '600 récl.', 'Confiance', 'Écart calib.'].map((h) => (
-                    <th key={h} scope="col" className="text-left px-3 py-2.5 font-semibold text-[11px] tracking-wide uppercase text-ink-faint whitespace-nowrap">
+                    <th key={h} scope="col" className="text-left px-4 py-3 text-[12.5px] font-medium text-ink-soft whitespace-nowrap">
                       {h}
                     </th>
                   ))}
@@ -177,49 +181,48 @@ export function ModelComparison({
               <tbody>
                 {classes.map((s) => (
                   <tr key={s.modelId} className="border-b border-line-soft last:border-0">
-                    <th scope="row" className="text-left px-3 py-2.5 font-medium font-normal">
+                    <th scope="row" className="text-left px-4 py-3 font-medium text-heading whitespace-nowrap">
                       {s.label}
                       {meilleur?.modelId === s.modelId && (
-                        <span className="ml-2 font-mono text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded text-success" style={{ backgroundColor: 'color-mix(in oklch, var(--color-success) 14%, transparent)' }}>
+                        <span className="ml-2 px-2 py-0.5 rounded-full bg-accent-soft text-[12px] font-medium text-accent">
                           Meilleur
                         </span>
                       )}
                     </th>
-                    <td className="px-3 py-2.5 text-ink-soft">{s.emplacement === 'cloud' ? 'cloud' : 'local'}</td>
-                    <td className="px-3 py-2.5 font-mono tabular-nums">
+                    <td className="px-4 py-3 text-ink-soft">{s.emplacement === 'cloud' ? 'cloud' : 'local'}</td>
+                    <td className="px-4 py-3 tabular-nums">
                       {s.exactes}/{s.soumises} · {pct(s.exactitude)}
                     </td>
-                    <td className="px-3 py-2.5 font-mono tabular-nums text-ink-soft">{pct(s.exactitudeSiRepond)}</td>
-                    <td className="px-3 py-2.5 font-mono tabular-nums">
-                      {s.replis > 0 ? <span className="text-danger-high">{s.replis}</span> : <span className="text-ink-faint">0</span>}
+                    <td className="px-4 py-3 tabular-nums text-ink-soft">{pct(s.exactitudeSiRepond)}</td>
+                    <td className="px-4 py-3 tabular-nums">
+                      {s.replis > 0 ? <span className="font-semibold text-heading">{s.replis}</span> : <span className="text-ink-soft">0</span>}
                     </td>
-                    <td className="px-3 py-2.5 font-mono tabular-nums text-ink-soft">
+                    <td className="px-4 py-3 tabular-nums text-ink-soft">
                       {s.latenceMedianeMs === null ? '—' : `${(s.latenceMedianeMs / 1000).toFixed(1)} s`}
                     </td>
-                    <td className="px-3 py-2.5 font-mono tabular-nums text-ink-soft whitespace-nowrap">
+                    <td className="px-4 py-3 tabular-nums text-ink-soft whitespace-nowrap">
                       {s.minutesPour600 === null ? '—' : `~${s.minutesPour600.toFixed(0)} min`}
                       {s.limiteParQuota && (
                         <span
-                          className="ml-1.5 text-[10px] uppercase tracking-wide text-ink-faint"
+                          className="ml-1.5 text-[12px] text-ink-soft"
                           title="Durée dictée par le quota de requêtes/minute, pas par la vitesse du modèle."
                         >
                           quota
                         </span>
                       )}
                     </td>
-                    <td className="px-3 py-2.5 font-mono tabular-nums text-ink-soft">{pct(s.confianceMoyenne)}</td>
-                    <td className="px-3 py-2.5 font-mono tabular-nums">
+                    <td className="px-4 py-3 tabular-nums text-ink-soft">{pct(s.confianceMoyenne)}</td>
+                    <td className="px-4 py-3 tabular-nums">
                       {s.ecartCalibration === null ? (
                         '—'
                       ) : (
-                        /* La couleur ne porte jamais seule l'information : au-delà de 20 points
-                           d'écart, une mention écrite dit explicitement que le modèle se
-                           surestime — lisible sans percevoir la nuance de rouge. */
-                        <span className={s.ecartCalibration > 0.2 ? 'text-danger-high' : 'text-ink-soft'}>
+                        /* Pas de couleur : au-delà de 20 points d'écart, une mention écrite dit
+                           explicitement que le modèle se surestime. */
+                        <span className={s.ecartCalibration > 0.2 ? 'font-semibold text-heading' : 'text-ink-soft'}>
                           {s.ecartCalibration > 0 ? '+' : ''}
                           {(s.ecartCalibration * 100).toFixed(0)} pts
                           {s.ecartCalibration > 0.2 && (
-                            <span className="block text-[10.5px] not-italic">se surestime</span>
+                            <span className="block text-[12px] font-normal">se surestime</span>
                           )}
                         </span>
                       )}
@@ -232,7 +235,7 @@ export function ModelComparison({
         )}
 
         {classes.length > 0 && (
-          <p className="text-[12px] text-ink-soft leading-relaxed">
+          <p className="text-[13px] text-ink-soft leading-relaxed">
             <strong className="font-semibold">Exactitude</strong> : un repli heuristique compte
             comme une erreur — le modèle n'a pas répondu.{' '}
             <strong className="font-semibold">Écart de calibration</strong> : confiance
@@ -245,6 +248,6 @@ export function ModelComparison({
           </p>
         )}
       </div>
-    </section>
+    </Card>
   );
 }

@@ -1,11 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="212 72 256 256">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
   <title>Racine</title>
-  <style>
-    .mark { stroke: #1467c2; }
-    @media (prefers-color-scheme: dark) { .mark { stroke: #65a7fa; } }
-  </style>
-  <g transform="rotate(30 340 200)" class="mark" fill="none" stroke-width="14" stroke-linecap="butt" stroke-linejoin="miter">
-    <polyline points="364,140 256,140 256,212 400,212 400,284 292,284" />
-    <polyline points="388,116 280,116 280,188 424,188 424,260 316,260" />
+  <!-- Icône d'appli Racine : disque bleu canard, R blanc. Trait épaissi (26 au lieu de 14)
+       et R réduit à 74 % pour rester lisible à 16 px. -->
+  <circle cx="100" cy="100" r="100" fill="#0F5C63"/>
+  <g transform="translate(100 100) scale(0.74) translate(-110 -100)" fill="none" stroke="#FFFFFF" stroke-width="26">
+    <polyline points="68,166 68,34 132,34 154,70 132,106 88,106" stroke-linecap="butt" stroke-linejoin="miter"/>
+    <line x1="108" y1="106" x2="152" y2="166"/>
   </g>
 </svg>

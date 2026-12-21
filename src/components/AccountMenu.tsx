@@ -1,8 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
-import { Building2, Check, ChevronDown, Loader2, LogOut, UserPlus } from 'lucide-react';
-import { useAuth } from '@/auth/AuthProvider';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Building2, ChevronDown, LogOut, UserPlus } from 'lucide-react';
+import { useAuth, type MembreRole } from '@/auth/AuthProvider';
 import { supabaseBrowser } from '@/lib/supabaseBrowser';
+import { Alert, Button, FIELD_CLASS, LABEL_CLASS, buttonClass } from '@/components/ui';
 
+const ROLE_LABEL: Record<MembreRole, string> = {
+  proprietaire: 'Propriétaire',
+  administrateur: 'Administrateur',
+  membre: 'Membre',
+};
+
+/**
+ * Compte et organisation. Panneau déroulant (motif « disclosure ») : Échap ou un clic à
+ * l'extérieur le referment, et le focus revient alors au bouton qui l'a ouvert.
+ */
 export function AccountMenu() {
   const { email, organisation, signOut } = useAuth();
   const [open, setOpen] = useState(false);
@@ -10,14 +21,26 @@ export function AccountMenu() {
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
 
   useEffect(() => {
     if (!open) return;
     const onClickOutside = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
     document.addEventListener('mousedown', onClickOutside);
-    return () => document.removeEventListener('mousedown', onClickOutside);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onClickOutside);
+      document.removeEventListener('keydown', onKey);
+    };
   }, [open]);
 
   if (!organisation) return null;
@@ -43,7 +66,7 @@ export function AccountMenu() {
         ok: false,
         message: error.code === '23505'
           ? 'Une invitation est déjà en attente pour cette adresse.'
-          : error.message,
+          : `L'invitation n'a pas été enregistrée : ${error.message}`,
       });
       return;
     }
@@ -51,73 +74,66 @@ export function AccountMenu() {
     setInvite('');
     setFeedback({
       ok: true,
-      message: "Invitation enregistrée. La personne la verra en créant son compte avec cette adresse.",
+      message: 'Invitation enregistrée. La personne la verra en créant son compte avec cette adresse.',
     });
   };
 
   return (
     <div className="relative" ref={ref}>
       <button
+        ref={triggerRef}
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
         onClick={() => setOpen((o) => !o)}
-        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-line-soft bg-surface hover:bg-elevated transition-colors"
+        className={buttonClass('secondary', 'px-3')}
       >
-        <Building2 className="w-3.5 h-3.5 text-ink-faint" />
-        <span className="text-[12.5px] font-medium max-w-[12rem] truncate">{organisation.nom}</span>
-        <ChevronDown className="w-3.5 h-3.5 text-ink-faint" />
+        <Building2 aria-hidden className="w-4 h-4 text-ink-soft" />
+        <span className="max-w-[12rem] truncate">{organisation.nom}</span>
+        <ChevronDown aria-hidden className={`w-4 h-4 text-ink-soft transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-80 z-40 rounded-xl border border-line bg-surface shadow-2xl p-4">
-          <div className="pb-3 border-b border-line-soft">
-            <div className="text-[13px] font-semibold truncate">{organisation.nom}</div>
-            <div className="text-[12px] text-ink-faint truncate mt-0.5">{email}</div>
-            <div className="font-mono text-[10.5px] uppercase tracking-wide text-ink-faint mt-1.5">
-              rôle : {organisation.role}
-            </div>
+        <div
+          id={panelId}
+          className="absolute right-0 mt-2 w-[22rem] max-w-[calc(100vw-2rem)] z-40 rounded-2xl border border-line bg-surface p-5 shadow-[0_12px_32px_-8px_rgba(10,63,68,0.25)]"
+        >
+          <div className="pb-4 border-b border-line">
+            <p className="text-[15px] font-semibold text-heading truncate">{organisation.nom}</p>
+            <p className="mt-0.5 text-[13px] text-ink-soft truncate">{email}</p>
+            <p className="mt-2 text-[13px] text-ink">Rôle : {ROLE_LABEL[organisation.role] ?? organisation.role}</p>
           </div>
 
           {canInvite && (
-            <form onSubmit={sendInvite} className="pt-3 pb-1">
-              <label className="text-[12.5px] font-medium text-ink flex items-center gap-1.5 mb-2">
-                <UserPlus className="w-3.5 h-3.5" /> Inviter un collègue
+            <form onSubmit={sendInvite} className="pt-4 pb-1 flex flex-col gap-2">
+              <label htmlFor="invite-email" className={`${LABEL_CLASS} flex items-center gap-2`}>
+                <UserPlus aria-hidden className="w-4 h-4" /> Inviter un collègue
               </label>
               <div className="flex gap-2">
                 <input
+                  id="invite-email"
                   type="email"
                   required
                   value={invite}
                   onChange={(e) => setInvite(e.target.value)}
                   placeholder="collegue@banque.cm"
-                  className="flex-1 min-w-0 px-2.5 py-2 rounded-lg border border-line bg-elevated text-ink text-[12.5px] outline-none focus-visible:border-accent"
+                  className={`${FIELD_CLASS} flex-1 min-w-0`}
                 />
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="px-3 py-2 rounded-lg text-[12.5px] font-semibold disabled:opacity-50 shrink-0"
-                  style={{ backgroundColor: 'var(--color-accent)', color: 'var(--color-accent-ink)' }}
-                >
-                  {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Inviter'}
-                </button>
+                <Button type="submit" variant="primary" loading={busy}>Inviter</Button>
               </div>
-
               {feedback && (
-                <p
-                  className="text-[11.5px] mt-2 flex items-start gap-1.5"
-                  style={{ color: feedback.ok ? 'var(--color-success)' : 'var(--color-danger-critical)' }}
-                >
-                  {feedback.ok && <Check className="w-3.5 h-3.5 shrink-0 mt-px" />}
-                  {feedback.message}
-                </p>
+                <Alert tone={feedback.ok ? 'success' : 'error'} className="mt-2 px-3 py-2.5">
+                  <span className="text-[13px]">{feedback.message}</span>
+                </Alert>
               )}
             </form>
           )}
 
-          <button
-            onClick={() => void signOut()}
-            className="w-full mt-3 pt-3 border-t border-line-soft inline-flex items-center gap-2 text-[12.5px] text-ink-soft hover:text-ink transition-colors"
-          >
-            <LogOut className="w-3.5 h-3.5" /> Se déconnecter
-          </button>
+          <div className="mt-4 pt-3 border-t border-line">
+            <Button variant="ghost" className="w-full justify-start -mx-1" icon={<LogOut aria-hidden className="w-4 h-4" />} onClick={() => void signOut()}>
+              Se déconnecter
+            </Button>
+          </div>
         </div>
       )}
     </div>

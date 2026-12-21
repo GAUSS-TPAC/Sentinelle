@@ -1,10 +1,17 @@
 import { useState } from 'react';
-import { AlertTriangle, Building2, Loader2, LogOut, MailCheck } from 'lucide-react';
+import { Building2, LogOut, MailCheck } from 'lucide-react';
 import { useAuth, type PendingInvitation } from '@/auth/AuthProvider';
+import { CenteredScreen } from '@/components/CenteredScreen';
+import { Alert, Button, FIELD_CLASS, LABEL_CLASS } from '@/components/ui';
 
 const PAYS_CEMAC = [
   'Cameroun', 'Gabon', 'Congo', 'Tchad', 'Centrafrique', 'Guinée équatoriale',
 ];
+
+const ROLE_LABEL: Record<string, string> = {
+  administrateur: 'Administrateur',
+  membre: 'Membre',
+};
 
 export function OnboardingScreen() {
   const {
@@ -16,6 +23,10 @@ export function OnboardingScreen() {
   const [localError, setError] = useState<string | null>(null);
   const error = localError ?? authError;
 
+  // Une invitation en attente est le chemin attendu : c'est elle qui porte l'action
+  // principale, et la création d'une organisation passe au second plan.
+  const invited = invitations.length > 0;
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -23,7 +34,7 @@ export function OnboardingScreen() {
     try {
       await createOrganisation(nom.trim(), pays);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Création de l'organisation impossible");
+      setError(err instanceof Error ? err.message : "La création de l'organisation a échoué. Réessayez dans un instant.");
     } finally {
       setBusy(null);
     }
@@ -35,121 +46,103 @@ export function OnboardingScreen() {
     try {
       await acceptInvitation(invitation);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Impossible de rejoindre l'organisation");
+      setError(err instanceof Error ? err.message : "Impossible de rejoindre l'organisation. Réessayez dans un instant.");
     } finally {
       setBusy(null);
     }
   };
 
   return (
-    <div className="min-h-screen bg-base text-ink font-sans flex items-center justify-center px-6 py-12">
-      <div className="w-full max-w-md">
-        <div className="flex items-center justify-between mb-6">
-          <span className="text-[12.5px] text-ink-soft truncate">{email}</span>
-          <button
-            onClick={() => void signOut()}
-            className="inline-flex items-center gap-1.5 text-[12.5px] text-ink-faint hover:text-ink transition-colors"
-          >
-            <LogOut className="w-3.5 h-3.5" /> Se déconnecter
-          </button>
-        </div>
+    <CenteredScreen wide>
+      <div className="flex items-center justify-between gap-3 mb-6 pb-5 border-b border-line">
+        <span className="text-[13px] text-ink-soft truncate">Connecté en tant que <span className="text-ink font-medium">{email}</span></span>
+        <Button variant="ghost" className="-mr-3" icon={<LogOut aria-hidden className="w-4 h-4" />} onClick={() => void signOut()}>
+          Se déconnecter
+        </Button>
+      </div>
 
-        {error && (
-          <div
-            className="flex items-start gap-2 px-3.5 py-2.5 mb-4 rounded-lg border border-line text-[12.5px] text-danger-critical"
-            style={{ backgroundColor: 'color-mix(in oklch, var(--color-danger-critical) 10%, var(--color-surface))' }}
-          >
-            <AlertTriangle className="w-4 h-4 shrink-0 mt-px" />
-            <span>{error}</span>
-          </div>
-        )}
+      {error && <Alert tone="error" className="mb-6">{error}</Alert>}
 
-        {invitations.length > 0 && (
-          <section className="mb-8">
-            <h1 className="text-[17px] font-semibold tracking-tight">Une invitation t'attend</h1>
-            <p className="text-[13px] text-ink-soft mt-1 mb-4">
-              Rejoins l'organisation qui t'a invité pour accéder à son portefeuille de réclamations.
-            </p>
-
-            <div className="flex flex-col gap-2.5">
-              {invitations.map((inv) => (
-                <div
-                  key={inv.id}
-                  className="flex items-center gap-3 px-4 py-3 rounded-lg border border-line bg-surface"
-                >
-                  <MailCheck className="w-4 h-4 shrink-0" style={{ color: 'var(--color-accent)' }} />
-                  <div className="flex-1 min-w-0">
-                    <div className="text-[13.5px] font-medium truncate">{inv.organisation_nom}</div>
-                    <div className="font-mono text-[11px] text-ink-faint">rôle : {inv.role}</div>
-                  </div>
-                  <button
-                    onClick={() => void accept(inv)}
-                    disabled={busy !== null}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12.5px] font-semibold disabled:opacity-50"
-                    style={{ backgroundColor: 'var(--color-accent)', color: 'var(--color-accent-ink)' }}
-                  >
-                    {busy === inv.id && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                    Rejoindre
-                  </button>
-                </div>
-              ))}
-            </div>
-
-            <div className="flex items-center gap-3 mt-7 mb-1">
-              <span className="h-px flex-1 bg-line-soft" />
-              <span className="font-mono text-[10.5px] uppercase tracking-wide text-ink-faint">ou</span>
-              <span className="h-px flex-1 bg-line-soft" />
-            </div>
-          </section>
-        )}
-
-        <section>
-          <h1 className="text-[17px] font-semibold tracking-tight">
-            {invitations.length > 0 ? 'Créer ta propre organisation' : 'Crée ton organisation'}
+      {invited && (
+        <section aria-labelledby="titre-invitations" className="mb-8">
+          <h1 id="titre-invitations" className="text-[24px] font-semibold tracking-tight text-heading">
+            {invitations.length > 1 ? 'Des invitations vous attendent' : 'Une invitation vous attend'}
           </h1>
-          <p className="text-[13px] text-ink-soft mt-1 mb-5">
-            Les réclamations, patterns et rapports appartiennent à l'organisation — tes collègues
-            invités y accèdent, et rien n'est perdu si un compte est supprimé.
+          <p className="mt-2 mb-5 text-[14px] leading-relaxed text-ink-soft">
+            Rejoignez l'organisation qui vous a invité pour accéder à son portefeuille de réclamations.
           </p>
 
-          <form onSubmit={submit} className="flex flex-col gap-3">
-            <label className="flex flex-col gap-1.5">
-              <span className="text-[12.5px] font-medium text-ink">Nom de l'établissement</span>
-              <input
-                required
-                value={nom}
-                onChange={(e) => setNom(e.target.value)}
-                className="px-3 py-2.5 rounded-lg border border-line bg-elevated text-ink text-[13px] outline-none focus-visible:border-accent"
-                placeholder="Ex. Afriland First Bank"
-              />
-            </label>
-
-            <label className="flex flex-col gap-1.5">
-              <span className="text-[12.5px] font-medium text-ink">Pays (facultatif)</span>
-              <select
-                value={pays}
-                onChange={(e) => setPays(e.target.value)}
-                className="px-3 py-2.5 rounded-lg border border-line bg-elevated text-ink text-[13px] outline-none focus-visible:border-accent"
-              >
-                <option value="">— non précisé —</option>
-                {PAYS_CEMAC.map((p) => (
-                  <option key={p} value={p}>{p}</option>
-                ))}
-              </select>
-            </label>
-
-            <button
-              type="submit"
-              disabled={busy !== null || nom.trim() === ''}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 mt-1 rounded-lg text-[13px] font-semibold disabled:opacity-50 transition-colors"
-              style={{ backgroundColor: 'var(--color-accent)', color: 'var(--color-accent-ink)' }}
-            >
-              {busy === 'creation' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Building2 className="w-4 h-4" />}
-              Créer l'organisation
-            </button>
-          </form>
+          <ul className="flex flex-col gap-3">
+            {invitations.map((inv) => (
+              <li key={inv.id} className="flex items-center gap-4 px-4 py-3 rounded-xl border border-line">
+                <MailCheck aria-hidden className="w-5 h-5 shrink-0 text-accent" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-[14px] font-medium text-heading truncate">{inv.organisation_nom}</p>
+                  <p className="text-[13px] text-ink-soft">Rôle : {ROLE_LABEL[inv.role] ?? inv.role}</p>
+                </div>
+                <Button
+                  variant={invitations.length === 1 ? 'primary' : 'secondary'}
+                  loading={busy === inv.id}
+                  disabled={busy !== null}
+                  onClick={() => void accept(inv)}
+                  aria-label={`Rejoindre ${inv.organisation_nom}`}
+                >
+                  Rejoindre
+                </Button>
+              </li>
+            ))}
+          </ul>
         </section>
-      </div>
-    </div>
+      )}
+
+      <section aria-labelledby="titre-creation" className={invited ? 'pt-8 border-t border-line' : ''}>
+        {invited ? (
+          <h2 id="titre-creation" className="text-[17px] font-semibold text-heading">Ou créer votre propre organisation</h2>
+        ) : (
+          <h1 id="titre-creation" className="text-[24px] font-semibold tracking-tight text-heading">Créez votre organisation</h1>
+        )}
+        <p className="mt-2 mb-6 text-[14px] leading-relaxed text-ink-soft">
+          Les réclamations, points d'attention et rapports appartiennent à l'organisation : vos
+          collègues invités y accèdent, et rien n'est perdu si un compte est supprimé.
+        </p>
+
+        <form onSubmit={submit} className="flex flex-col gap-5">
+          <div className="flex flex-col gap-2">
+            <label htmlFor="org-nom" className={LABEL_CLASS}>Nom de l'établissement</label>
+            <input
+              id="org-nom"
+              required
+              value={nom}
+              onChange={(e) => setNom(e.target.value)}
+              className={FIELD_CLASS}
+              placeholder="Ex. Mutuelle d’épargne du Littoral"
+            />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <label htmlFor="org-pays" className={LABEL_CLASS}>
+              Pays <span className="font-normal text-ink-soft">(facultatif)</span>
+            </label>
+            <select id="org-pays" value={pays} onChange={(e) => setPays(e.target.value)} className={FIELD_CLASS}>
+              <option value="">Non précisé</option>
+              {PAYS_CEMAC.map((p) => (
+                <option key={p} value={p}>{p}</option>
+              ))}
+            </select>
+          </div>
+
+          <Button
+            type="submit"
+            variant={invited ? 'secondary' : 'primary'}
+            className="w-full mt-1"
+            loading={busy === 'creation'}
+            disabled={busy !== null || nom.trim() === ''}
+            icon={<Building2 aria-hidden className="w-4 h-4" />}
+          >
+            Créer l'organisation
+          </Button>
+        </form>
+      </section>
+    </CenteredScreen>
   );
 }

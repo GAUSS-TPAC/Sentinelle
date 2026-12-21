@@ -43,17 +43,12 @@ réenregistrer en `.xlsx`.
 
 ## Identité visuelle
 
-Marque : double S anguleux incliné à 30°, rendu par `src/components/SentinelleLogo.tsx`.
-Le composant trace en `currentColor`, donc il prend la couleur du texte parent et suit
-n'importe quel thème sans variante de fichier. Le favicon (`public/favicon.svg`) reprend la
-même géométrie et bascule de teinte selon `prefers-color-scheme`, pour rester lisible sur un
-onglet clair comme sombre.
-
-Palette « Institutional Slate », variante claire : fond papier, cartes blanches, encre
-ardoise. Les valeurs ne sont pas choisies à l'œil — chaque paire texte/fond a été vérifiée au
-ratio de contraste WCAG, plancher à 5,08 (les en-têtes de table, en 11 px, sont le cas le
-plus serré). Les dix teintes de tags causals sont à 7,53 minimum. Tout est piloté par les
-tokens de `src/index.css` : changer de thème, c'est réécrire ces valeurs, pas les composants.
+Charte Racine, détaillée dans [`docs/SPECIFICATION_RACINE.md`](docs/SPECIFICATION_RACINE.md).
+Marque : un R d'un seul trait, rendu par `src/components/RacineLogo.tsx` en `currentColor`.
+Favicon et icônes d'appli (`public/favicon.svg`, `public/icon-*.png`) : disque bleu canard
+#0F5C63, R blanc au trait épaissi pour rester lisible à 16 px. Polices embarquées dans
+`public/fonts` (Inter, DejaVu Sans Mono, Liberation Sans pour l'impression). Tout est piloté
+par les tokens de `src/index.css`, dont chaque paire texte/fond est vérifiée au ratio WCAG AA.
 
 ## Deux modes IA, même code métier
 

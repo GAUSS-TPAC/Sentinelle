@@ -6,6 +6,14 @@ const VOLUME_WINDOW_DAYS = 14;
 const VOLUME_THRESHOLD = 4;
 const DAY_MS = 86_400_000;
 
+/**
+ * Réclamation en retard au sens COBAC R-2020/06 : marquée comme telle, ou restée plus de
+ * 45 jours sans réponse finale. Seule règle qui déclenche la couleur d'alerte de l'interface.
+ */
+export function estEnRetard(ticket: Pick<Ticket, 'statut' | 'delai_reponse_jours'>): boolean {
+  return ticket.statut === 'en_retard' || (ticket.delai_reponse_jours ?? 0) > COBAC_DEADLINE_DAYS;
+}
+
 function severityFromCount(count: number, threshold: number): DetectedPattern['severite'] {
   const ratio = count / threshold;
   if (ratio >= 2.5) return 'critique';
@@ -64,9 +72,7 @@ export function detectPatterns(tickets: Ticket[], now: Date = new Date()): Detec
   }
 
   // --- 2. Non-conformité COBAC (délai > 45 jours) ---
-  const enRetard = tickets.filter(
-    (t) => t.statut === 'en_retard' || (t.delai_reponse_jours ?? 0) > COBAC_DEADLINE_DAYS,
-  );
+  const enRetard = tickets.filter(estEnRetard);
   if (enRetard.length > 0) {
     patterns.push({
       id: 'pattern-cobac-delai',

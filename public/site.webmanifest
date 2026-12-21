@@ -1,0 +1,15 @@
+{
+  "name": "Racine — Triage causal des réclamations",
+  "short_name": "Racine",
+  "description": "Classement des réclamations par cause, suivi des délais COBAC et rapport de conformité.",
+  "lang": "fr",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F2F4F5",
+  "theme_color": "#0F5C63",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

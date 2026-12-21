@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, FileSpreadsheet, Loader2, Upload, X } from 'lucide-react';
+import { FileSpreadsheet, Upload, X } from 'lucide-react';
+import { Alert, Button, FIELD_CLASS, LABEL_CLASS, Spinner, buttonClass } from '@/components/ui';
 import {
   MAPPING_TARGETS,
   buildTicketsFromRows,
@@ -10,6 +11,7 @@ import {
 import { ACCEPTED_FILE_TYPES, readSpreadsheet, type ParsedSheet } from '@/lib/spreadsheet';
 import type { Ticket } from '@/lib/types';
 import { useAuth } from '@/auth/AuthProvider';
+import { STATUT_LABEL } from '@/components/TicketList';
 
 type ImportedTicket = Ticket & { categorie_attendue?: string };
 
@@ -19,9 +21,7 @@ export type ImportDialogProps = {
   onImport: (tickets: ImportedTicket[], fileName: string) => void;
 };
 
-const FIELD_LABEL = 'text-[12.5px] font-medium text-ink';
-const SELECT_CLASS =
-  'w-full px-2.5 py-2 rounded-lg border border-line bg-elevated text-ink text-[12.5px] outline-none focus-visible:border-accent';
+const FOCUSABLE = 'button:not([disabled]), select:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export function ImportDialog({ open, onClose, onImport }: ImportDialogProps) {
   const { organisation } = useAuth();
@@ -32,6 +32,8 @@ export function ImportDialog({ open, onClose, onImport }: ImportDialogProps) {
   const [error, setError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
 
   const reset = useCallback(() => {
     setSheet(null);
@@ -46,13 +48,35 @@ export function ImportDialog({ open, onClose, onImport }: ImportDialogProps) {
     onClose();
   }, [reset, onClose]);
 
+  // Dialogue modal : le focus y entre à l'ouverture, y reste (Tab boucle), et revient à
+  // l'élément d'origine à la fermeture. Échap ferme.
   useEffect(() => {
     if (!open) return;
+    returnFocusRef.current = document.activeElement as HTMLElement | null;
+    dialogRef.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close();
+      if (e.key === 'Escape') {
+        close();
+        return;
+      }
+      if (e.key !== 'Tab' || !dialogRef.current) return;
+      const items = [...dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      returnFocusRef.current?.focus();
+    };
   }, [open, close]);
 
   const parse = useCallback(async (target: File, sheetName?: string) => {
@@ -79,49 +103,49 @@ export function ImportDialog({ open, onClose, onImport }: ImportDialogProps) {
   const canImport = Boolean(mapping?.texte_brut) && (preview?.tickets.length ?? 0) > 0;
 
   return (
-    // Voile assis sur l'encre, pas sur le fond : sur un thème clair, un voile clair ne
-    // détacherait pas le dialogue de la page derrière lui.
+    // Voile assis sur l'encre des titres : sur un thème clair, un voile clair ne détacherait
+    // pas le dialogue de la page derrière lui.
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-6"
-      style={{ backgroundColor: 'color-mix(in oklch, var(--color-ink) 45%, transparent)' }}
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 sm:p-8"
+      style={{ backgroundColor: 'color-mix(in srgb, var(--color-heading) 45%, transparent)' }}
       onClick={close}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-label="Importer des réclamations"
-        className="w-full max-w-3xl my-auto rounded-xl border border-line bg-surface shadow-2xl"
+        aria-labelledby="import-title"
+        aria-describedby="import-desc"
+        className="w-full max-w-3xl my-auto rounded-2xl border border-line bg-surface shadow-[0_24px_64px_-16px_rgba(10,63,68,0.35)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <header className="flex items-center justify-between px-5 py-4 border-b border-line-soft">
+        <header className="flex items-start justify-between gap-4 px-6 py-5 border-b border-line">
           <div>
-            <h2 className="text-[14px] font-semibold">Importer des réclamations</h2>
-            <p className="text-[12px] text-ink-faint mt-0.5">
-              CSV, Excel (.xlsx) ou JSON — le fichier est lu dans ton navigateur, il n'est jamais téléversé.
+            <h2 id="import-title" className="text-[20px] font-semibold tracking-tight text-heading">Importer des réclamations</h2>
+            <p id="import-desc" className="mt-1 text-[14px] text-ink-soft">
+              CSV, Excel (.xlsx) ou JSON. Le fichier est lu dans votre navigateur, il n'est jamais téléversé.
             </p>
           </div>
           <button
+            type="button"
             onClick={close}
             aria-label="Fermer"
-            className="p-1.5 rounded-lg text-ink-faint hover:text-ink hover:bg-elevated transition-colors"
+            className={buttonClass('ghost', 'px-0 -mr-2 -mt-1')}
           >
-            <X className="w-4 h-4" />
+            <X aria-hidden className="w-5 h-5" />
           </button>
         </header>
 
-        <div className="px-5 py-4 flex flex-col gap-4">
+        <div className="px-6 py-6 flex flex-col gap-6">
           {error && (
-            <div
-              className="flex items-start gap-2 px-3.5 py-2.5 rounded-lg border border-line text-[12.5px] text-danger-critical"
-              style={{ backgroundColor: 'color-mix(in oklch, var(--color-danger-critical) 10%, var(--color-surface))' }}
-            >
-              <AlertTriangle className="w-4 h-4 shrink-0 mt-px" />
-              <span>{error}</span>
-            </div>
+            <Alert tone="error" title="Ce fichier n'a pas pu être lu">
+              {error} Vérifiez qu'il s'agit bien d'un export CSV, Excel ou JSON avec une ligne d'en-têtes.
+            </Alert>
           )}
 
           {!sheet ? (
-            <div
+            <button
+              type="button"
               onDragOver={(e) => {
                 e.preventDefault();
                 setIsDragging(true);
@@ -134,82 +158,66 @@ export function ImportDialog({ open, onClose, onImport }: ImportDialogProps) {
                 if (dropped) void parse(dropped);
               }}
               onClick={() => inputRef.current?.click()}
-              className="flex flex-col items-center justify-center gap-2.5 py-12 rounded-xl border-2 border-dashed cursor-pointer transition-colors"
-              style={{
-                borderColor: isDragging ? 'var(--color-accent)' : 'var(--color-line)',
-                backgroundColor: isDragging
-                  ? 'color-mix(in oklch, var(--color-accent) 8%, var(--color-surface))'
-                  : 'var(--color-base)',
-              }}
+              disabled={isParsing}
+              aria-describedby="import-formats"
+              className={`flex flex-col items-center justify-center gap-3 py-14 rounded-2xl border-2 border-dashed transition-colors ${
+                isDragging ? 'border-accent bg-accent-soft' : 'border-line-strong bg-base hover:bg-accent-soft hover:border-accent'
+              }`}
             >
-              {isParsing ? (
-                <Loader2 className="w-6 h-6 animate-spin text-ink-faint" />
-              ) : (
-                <Upload className="w-6 h-6 text-ink-faint" />
-              )}
-              <p className="text-[13px] text-ink">
-                {isParsing ? 'Lecture du fichier…' : 'Dépose un fichier ici, ou clique pour parcourir'}
-              </p>
-              <p className="font-mono text-[11px] text-ink-faint">.csv · .xlsx · .json</p>
-              <input
-                ref={inputRef}
-                type="file"
-                accept={ACCEPTED_FILE_TYPES}
-                className="hidden"
-                onChange={(e) => {
-                  const picked = e.target.files?.[0];
-                  if (picked) void parse(picked);
-                  e.target.value = '';
-                }}
-              />
-            </div>
+              {isParsing ? <Spinner className="w-7 h-7 text-accent" /> : <Upload aria-hidden className="w-7 h-7 text-accent" />}
+              <span className="text-[15px] font-medium text-heading">
+                {isParsing ? 'Lecture du fichier…' : 'Déposez un fichier ici ou cliquez pour parcourir'}
+              </span>
+              <span id="import-formats" className="text-[13px] text-ink-soft">Formats acceptés : .csv, .xlsx, .json</span>
+            </button>
           ) : (
             <>
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <FileSpreadsheet className="w-4 h-4 text-accent shrink-0" />
-                <span className="text-[13px] text-ink font-medium">{sheet.fileName}</span>
-                <span className="font-mono text-[11.5px] text-ink-faint">
-                  {sheet.rows.length} ligne(s) · {sheet.columns.length} colonne(s)
-                </span>
+              <div className="flex items-center gap-3 flex-wrap px-4 py-3 rounded-xl bg-base">
+                <FileSpreadsheet aria-hidden className="w-5 h-5 text-accent shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-[14px] font-medium text-heading truncate">{sheet.fileName}</p>
+                  <p className="text-[13px] text-ink-soft">
+                    {sheet.rows.length} lignes · {sheet.columns.length} colonnes
+                  </p>
+                </div>
 
                 {sheet.sheets.length > 1 && (
-                  <label className="flex items-center gap-1.5 ml-1">
-                    <span className="text-[12px] text-ink-soft">Feuille</span>
+                  <div className="flex items-center gap-2 ml-2">
+                    <label htmlFor="import-sheet" className="text-[13px] text-ink">Feuille</label>
                     <select
+                      id="import-sheet"
                       value={sheet.activeSheet ?? ''}
                       onChange={(e) => file && void parse(file, e.target.value)}
-                      className="px-2 py-1 rounded-md border border-line bg-elevated text-ink text-[12px] outline-none"
+                      className={`${FIELD_CLASS} w-auto`}
                     >
                       {sheet.sheets.map((s) => (
                         <option key={s} value={s}>{s}</option>
                       ))}
                     </select>
-                  </label>
+                  </div>
                 )}
 
-                <button
-                  onClick={reset}
-                  className="ml-auto text-[12.5px] text-ink-faint hover:text-ink underline underline-offset-2"
-                >
-                  Changer de fichier
-                </button>
+                <Button variant="ghost" className="ml-auto" onClick={reset}>Changer de fichier</Button>
               </div>
 
-              <div>
-                <h3 className="text-[12.5px] font-semibold text-ink mb-1">Correspondance des colonnes</h3>
-                <p className="text-[12px] text-ink-faint mb-3">
-                  Devinée à partir des en-têtes — vérifie et corrige si besoin.
+              <fieldset>
+                <legend className="text-[16px] font-semibold text-heading">Correspondance des colonnes</legend>
+                <p className="mt-1 mb-4 text-[14px] text-ink-soft">
+                  Devinée à partir des en-têtes. Vérifiez-la et corrigez-la si besoin.
                 </p>
 
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
                   {MAPPING_TARGETS.map((target) => (
-                    <label key={target.field} className="flex flex-col gap-1.5">
-                      <span className={FIELD_LABEL}>
+                    <div key={target.field} className="flex flex-col gap-2">
+                      <label htmlFor={`map-${target.field}`} className={LABEL_CLASS}>
                         {target.label}
-                        {target.required && <span className="text-danger-high ml-1">*</span>}
-                      </span>
+                        {target.required && <span className="font-normal text-ink-soft"> (obligatoire)</span>}
+                      </label>
                       <select
-                        className={SELECT_CLASS}
+                        id={`map-${target.field}`}
+                        className={FIELD_CLASS}
+                        aria-describedby={`map-${target.field}-hint`}
+                        aria-invalid={target.required && !mapping?.[target.field] ? true : undefined}
                         value={mapping?.[target.field] ?? ''}
                         onChange={(e) =>
                           setMapping((m) =>
@@ -217,44 +225,48 @@ export function ImportDialog({ open, onClose, onImport }: ImportDialogProps) {
                           )
                         }
                       >
-                        <option value="">— aucune —</option>
+                        <option value="">Aucune colonne</option>
                         {sheet.columns.map((c) => (
                           <option key={c} value={c}>{c}</option>
                         ))}
                       </select>
-                      <span className="text-[11.5px] text-ink-faint leading-snug">{target.hint}</span>
-                    </label>
+                      <span id={`map-${target.field}-hint`} className="text-[12.5px] leading-snug text-ink-soft">{target.hint}</span>
+                    </div>
                   ))}
                 </div>
-              </div>
+              </fieldset>
+
+              {!mapping?.texte_brut && (
+                <Alert tone="error" title="Colonne de texte manquante">
+                  Choisissez la colonne qui contient le texte de la réclamation pour continuer.
+                </Alert>
+              )}
 
               {preview && preview.tickets.length > 0 && (
                 <div>
-                  <h3 className="text-[12.5px] font-semibold text-ink mb-2">
-                    Aperçu — {preview.tickets.length} réclamation(s) prêtes
-                    {preview.skipped > 0 && (
-                      <span className="font-normal text-ink-faint">
-                        {' '}· {preview.skipped} ligne(s) ignorée(s), texte de réclamation vide
-                      </span>
-                    )}
-                  </h3>
-                  <div className="border border-line-soft rounded-lg overflow-hidden overflow-x-auto">
-                    <table className="w-full text-[12px] border-collapse">
+                  <h3 className="text-[16px] font-semibold text-heading">Aperçu</h3>
+                  <p className="mt-1 mb-3 text-[14px] text-ink-soft">
+                    {preview.tickets.length} réclamations prêtes
+                    {preview.skipped > 0 && ` · ${preview.skipped} lignes ignorées (texte de réclamation vide)`}
+                  </p>
+                  <div className="border border-line rounded-xl overflow-hidden overflow-x-auto">
+                    <table className="w-full text-[13.5px] border-collapse">
+                      <caption className="sr-only">Quatre premières réclamations du fichier</caption>
                       <thead>
-                        <tr className="bg-elevated">
-                          <th className="text-left px-3 py-2 font-semibold text-[10.5px] uppercase tracking-wide text-ink-faint">Réclamation</th>
-                          <th className="text-left px-3 py-2 font-semibold text-[10.5px] uppercase tracking-wide text-ink-faint w-28">Date</th>
-                          <th className="text-left px-3 py-2 font-semibold text-[10.5px] uppercase tracking-wide text-ink-faint w-24">Statut</th>
-                          <th className="text-left px-3 py-2 font-semibold text-[10.5px] uppercase tracking-wide text-ink-faint w-16">Délai</th>
+                        <tr className="border-b border-line bg-base">
+                          <th scope="col" className="text-left px-4 py-2.5 text-[12.5px] font-medium text-ink-soft">Réclamation</th>
+                          <th scope="col" className="text-left px-4 py-2.5 text-[12.5px] font-medium text-ink-soft w-32">Reçue le</th>
+                          <th scope="col" className="text-left px-4 py-2.5 text-[12.5px] font-medium text-ink-soft w-28">Statut</th>
+                          <th scope="col" className="text-right px-4 py-2.5 text-[12.5px] font-medium text-ink-soft w-20">Délai</th>
                         </tr>
                       </thead>
                       <tbody>
                         {preview.tickets.slice(0, 4).map((t) => (
-                          <tr key={t.id} className="border-t border-line-soft">
-                            <td className="px-3 py-2 max-w-sm truncate text-ink-soft" title={t.texte_brut}>{t.texte_brut}</td>
-                            <td className="px-3 py-2 font-mono text-[11.5px] text-ink-faint">{t.date_creation}</td>
-                            <td className="px-3 py-2 text-ink-soft">{t.statut}</td>
-                            <td className="px-3 py-2 font-mono text-[11.5px] text-ink-faint">{t.delai_reponse_jours ?? '—'}</td>
+                          <tr key={t.id} className="border-b border-line-soft last:border-0">
+                            <td className="px-4 py-2.5 max-w-sm truncate text-ink" title={t.texte_brut}>{t.texte_brut}</td>
+                            <td className="px-4 py-2.5 font-mono text-[12.5px] text-ink">{t.date_creation}</td>
+                            <td className="px-4 py-2.5 text-ink">{STATUT_LABEL[t.statut] ?? t.statut}</td>
+                            <td className="px-4 py-2.5 text-right tabular-nums text-ink">{t.delai_reponse_jours != null ? `${t.delai_reponse_jours} j` : '—'}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -262,35 +274,36 @@ export function ImportDialog({ open, onClose, onImport }: ImportDialogProps) {
                   </div>
                 </div>
               )}
-
-              {!mapping?.texte_brut && (
-                <p className="text-[12.5px] text-danger-high">
-                  Désigne la colonne contenant le texte de la réclamation pour continuer.
-                </p>
-              )}
             </>
           )}
+
+          <input
+            ref={inputRef}
+            type="file"
+            accept={ACCEPTED_FILE_TYPES}
+            className="hidden"
+            tabIndex={-1}
+            onChange={(e) => {
+              const picked = e.target.files?.[0];
+              if (picked) void parse(picked);
+              e.target.value = '';
+            }}
+          />
         </div>
 
-        <footer className="flex items-center justify-end gap-2.5 px-5 py-4 border-t border-line-soft">
-          <button
-            onClick={close}
-            className="px-3.5 py-2 rounded-lg border border-line bg-surface text-ink text-[13px] font-medium hover:bg-elevated transition-colors"
-          >
-            Annuler
-          </button>
-          <button
+        <footer className="flex flex-wrap items-center justify-end gap-3 px-6 py-4 border-t border-line">
+          <Button onClick={close}>Annuler</Button>
+          <Button
+            variant="primary"
             disabled={!canImport}
             onClick={() => {
               if (!preview || !sheet) return;
               onImport(preview.tickets, sheet.fileName);
               close();
             }}
-            className="px-4 py-2 rounded-lg text-[13px] font-semibold disabled:opacity-40 transition-colors"
-            style={{ backgroundColor: 'var(--color-accent)', color: 'var(--color-accent-ink)' }}
           >
-            Importer {preview ? `${preview.tickets.length} réclamation(s)` : ''}
-          </button>
+            {preview && preview.tickets.length > 0 ? `Importer ${preview.tickets.length} réclamations` : 'Importer'}
+          </Button>
         </footer>
       </div>
     </div>

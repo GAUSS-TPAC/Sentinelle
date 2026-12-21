@@ -1,38 +1,110 @@
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
 @import "tailwindcss";
 
 /*
- * Palette "Institutional Slate" — direction "banking trust", froide et précise (zone CEMAC),
- * en variante claire : fond papier, cartes blanches, encre ardoise.
- * Tokens exposés comme couleurs Tailwind v4 (@theme) : bg-accent, border-line, etc. Les
- * teintes de tags causals sont calculées — voir src/lib/categoryColor.ts.
- *
- * Les valeurs ne sont pas choisies à l'œil : chaque paire texte/fond a été vérifiée au
- * ratio de contraste WCAG. Les plus serrées, parce qu'elles portent du texte de 10 à 12 px :
- *   ink-faint / elevated (en-têtes de table) ....... 5.08  AA
- *   ink-faint / surface  (mentions secondaires) .... 5.62  AA
- *   blanc / accent       (boutons primaires) ....... 5.58  AA
- * Assombrir `--color-elevated` ou éclaircir `--color-ink-faint` casserait ce plancher.
+ * Polices embarquées (fichiers dans public/fonts, licences à côté) :
+ *  - Inter (SIL OFL 1.1), police primaire : titres, textes, boutons, menus. Poids 400/500/600/700.
+ *  - DejaVu Sans Mono (licence Bitstream Vera, modifications DejaVu dans le domaine public),
+ *    police secondaire : numéros de dossier, montants, dates techniques et code, rien d'autre.
+ *  - Liberation Sans (SIL OFL 1.1), secours des documents imprimés seulement (voir @media print).
+ * Fichiers convertis en woff2 sans sous-ensemble ni retouche : « Liberation » est un nom
+ * réservé par l'OFL, qu'une version modifiée n'aurait plus le droit de porter.
+ */
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/Inter-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/Inter-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/Inter-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/Inter-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'DejaVu Sans Mono';
+  src: url('/fonts/DejaVuSansMono.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'DejaVu Sans Mono';
+  src: url('/fonts/DejaVuSansMono-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Liberation Sans';
+  src: url('/fonts/LiberationSans-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Liberation Sans';
+  src: url('/fonts/LiberationSans-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/*
+ * Charte Racine — exposée en couleurs Tailwind v4 (bg-accent, text-heading, border-line…).
+ * Ratios de contraste WCAG vérifiés (calcul sRGB) :
+ *   blanc / accent #0F5C63 ............... 7.69  (boutons primaires)
+ *   heading #0A3F44 / fond #F2F4F5 ....... 10.53
+ *   ink #3F4A52 / fond #F2F4F5 ........... 8.23
+ *   ink-soft #5B6770 / fond #F2F4F5 ...... 5.26  (texte secondaire, plancher AA)
+ *   danger #B42318 / blanc ............... 6.57
+ *   line-strong #7B868E / blanc .......... 3.5   (bords de champs, critère 1.4.11)
+ * L'ambre #C98A12 ne fait que 2.95 sur blanc : il ne porte JAMAIS de texte. Il marque les
+ * réclamations en retard (pastille, filet, icône), le mot « En retard » étant écrit à côté.
  */
 @theme {
-  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-mono: 'DejaVu Sans Mono', ui-monospace, monospace;
 
-  --color-base: oklch(98.5% 0.003 253);
-  --color-surface: oklch(100% 0 253);
-  --color-elevated: oklch(96.5% 0.005 253);
-  --color-line: oklch(88% 0.008 253);
-  --color-line-soft: oklch(93% 0.006 253);
-  --color-ink: oklch(24.5% 0.015 253);
-  --color-ink-soft: oklch(45% 0.014 253);
-  --color-ink-faint: oklch(51.5% 0.013 253);
-  --color-accent: oklch(52% 0.16 255);
-  --color-accent-hover: oklch(46% 0.16 255);
-  --color-accent-ink: oklch(100% 0 253);
-  --color-success: oklch(50% 0.13 155);
-  --color-warning: oklch(56% 0.12 75);
-  --color-danger-high: oklch(55% 0.18 40);
-  --color-danger-critical: oklch(50.5% 0.20 25);
+  --color-base: #F2F4F5;
+  --color-surface: #FFFFFF;
+  --color-elevated: #F2F4F5;
+  --color-line: #D5DADD;
+  --color-line-soft: color-mix(in srgb, #D5DADD 55%, #FFFFFF);
+  --color-line-strong: #7B868E;
+
+  --color-heading: #0A3F44;
+  --color-ink: #3F4A52;
+  --color-ink-soft: #5B6770;
+
+  --color-accent: #0F5C63;
+  --color-accent-hover: #0A3F44;
+  --color-accent-ink: #FFFFFF;
+  --color-accent-soft: color-mix(in srgb, #0F5C63 9%, #FFFFFF);
+
+  /* Seule couleur d'alerte : réclamations en retard, et rien d'autre. */
+  --color-late: #C98A12;
+  --color-late-soft: color-mix(in srgb, #C98A12 12%, #FFFFFF);
+
+  /* Rouge : vraie erreur uniquement (échec d'appel, saisie invalide). */
+  --color-danger: #B42318;
+  --color-danger-soft: color-mix(in srgb, #B42318 7%, #FFFFFF);
 }
 
 html,
@@ -45,9 +117,36 @@ body,
 
 body {
   background: var(--color-base);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-feature-settings: 'cv11', 'ss01';
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Un seul anneau de focus pour tout le produit, visible au clavier seulement. */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 6px;
 }
 
 ::selection {
   background: var(--color-accent);
-  color: white;
+  color: var(--color-accent-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  body {
+    font-family: 'Inter', 'Liberation Sans', Arial, sans-serif;
+    background: #FFFFFF;
+  }
 }
