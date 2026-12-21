@@ -6,7 +6,7 @@ type SentinelleLogoProps = {
 };
 
 /**
- * Marque Sentinelle — double S anguleux incliné à 30°.
+ * Marque Racine — double S anguleux incliné à 30°.
  *
  * La viewBox est recadrée sur le dessin lui-même (256×256 autour du centre de rotation)
  * plutôt que sur le 680×400 d'origine : dans ce cadre-là, le tracé n'occupait qu'un tiers
@@ -23,7 +23,7 @@ export function SentinelleLogo({ size = 40, className = '' }: SentinelleLogoProp
       width={size}
       height={size}
       role="img"
-      aria-label="Sentinelle"
+      aria-label="Racine"
       className={className}
     >
       <g transform="rotate(30 340 200)">

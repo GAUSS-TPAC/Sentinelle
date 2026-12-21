@@ -139,7 +139,7 @@ export function classerScores(scores: ModelScore[]): ModelScore[] {
 /** Rapport de comparaison exportable, pour archiver une mesure plutôt que la citer de mémoire. */
 export function benchmarkToMarkdown(scores: ModelScore[], echantillon: number): string {
   const lignes = [
-    '# Sentinelle — comparaison de modèles de classification',
+    '# Racine — comparaison de modèles de classification',
     '',
     `**Mesuré le :** ${new Date().toISOString()}`,
     `**Échantillon :** ${echantillon} réclamation(s) portant une catégorie de référence`,

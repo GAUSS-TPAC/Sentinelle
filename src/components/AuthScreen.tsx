@@ -123,7 +123,7 @@ export function AuthScreen() {
         <div className="flex items-center gap-3 mb-7">
           <SentinelleLogo size={34} className="text-ink shrink-0" />
           <div>
-            <div className="text-[15.5px] font-semibold tracking-tight leading-tight">Sentinelle</div>
+            <div className="text-[15.5px] font-semibold tracking-tight leading-tight">Racine</div>
             <div className="font-mono text-[10.5px] tracking-wide uppercase text-ink-faint mt-0.5">
               Triage causal · zone CEMAC
             </div>

@@ -184,7 +184,7 @@ function Workspace() {
         <div className="flex items-center gap-3.5">
           <SentinelleLogo size={34} className="text-ink shrink-0" />
           <div>
-            <div className="text-[15.5px] font-semibold tracking-tight leading-tight">Sentinelle</div>
+            <div className="text-[15.5px] font-semibold tracking-tight leading-tight">Racine</div>
             <div className="font-mono text-[10.5px] tracking-wide uppercase text-ink-faint mt-0.5">
               Triage causal · zone CEMAC
             </div>
@@ -519,7 +519,7 @@ function Workspace() {
             <div className="flex items-center justify-between mb-2">
               <h2 className="font-semibold text-sm">Rapport de conformité</h2>
               <button
-                onClick={() => downloadText(reportMarkdown, 'sentinelle_rapport_conformite.md', 'text/markdown;charset=utf-8')}
+                onClick={() => downloadText(reportMarkdown, 'racine_rapport_conformite.md', 'text/markdown;charset=utf-8')}
                 className="inline-flex items-center gap-1.5 text-[13px] font-medium"
                 style={{ color: 'var(--color-success)' }}
               >

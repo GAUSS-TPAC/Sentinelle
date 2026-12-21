@@ -1,6 +1,6 @@
 // Segmented control accessible (radiogroup ARIA, navigation clavier, curseur animé
 // par transition CSS) — sourcé sur 21st.dev (ddoemonn/segmented-control) et adapté aux
-// tokens Sentinelle ("Institutional Slate" : --color-accent / --color-elevated / etc.).
+// tokens Racine ("Institutional Slate" : --color-accent / --color-elevated / etc.).
 'use client';
 
 import { useCallback, useRef, useState, type ReactNode } from 'react';
